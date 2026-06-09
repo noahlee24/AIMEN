@@ -2,6 +2,11 @@ import psutil
 from enum import Enum
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from rag.explain import explain_issue
+from rag.ask import stream_answer
 
 # Create the FastAPI app instance.
 # You need this object because routes get attached to it with @app.get(...)
@@ -15,6 +20,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Sources"],  # let the browser read the sources header on /ask
 )
 
 SYSTEM_PROCESSES = {
@@ -349,6 +355,12 @@ def get_steps(process_name, metric, value):
     ]
 
 
+# Map an action back to the AIMEN "concern" it addresses, so the /explain layer can
+# build the right guide query. process metric -> the diagnosis name used in QUERY_BY_NAME.
+METRIC_LABEL = {"cpu": "CPU", "memory": "Memory"}
+IMPACT_STATUS = {"High": "Critical", "Medium": "Warning", "Low": "Healthy"}
+
+
 def get_top_actions(top_concern=None):
     system_actions = []
 
@@ -363,7 +375,14 @@ def get_top_actions(top_concern=None):
                 "Look for apps you don't use daily — right-click and select 'Disable'.",
                 "Restart your computer to apply the changes.",
                 "Check the 'Processes' tab after restart to see the count drop."
-            ]
+            ],
+            # What AIMEN diagnosed -> the /explain layer grounds steps against this.
+            "concern": {
+                "name": "Processes",
+                "value": top_concern.get("value"),
+                "status": top_concern.get("status"),
+                "message": top_concern.get("message"),
+            },
         })
 
     candidates = []
@@ -404,7 +423,15 @@ def get_top_actions(top_concern=None):
             "title": f"Close {proc['name']}",
             "impact": impact,
             "reason": f"{proc['name']} is using {primary_value}% {primary_metric}.",
-            "steps": get_steps(proc["name"], primary_metric, primary_value)
+            "steps": get_steps(proc["name"], primary_metric, primary_value),
+            # Tie this action to the CPU/Memory diagnosis it relieves, so /explain
+            # retrieves the matching guide (e.g. the RAM or CPU performance guide).
+            "concern": {
+                "name": METRIC_LABEL[primary_metric],
+                "value": primary_value,
+                "status": IMPACT_STATUS[impact],
+                "message": f"{proc['name']} is using {primary_value}% {primary_metric}.",
+            },
         })
 
         if len(process_actions) == 3:
@@ -442,3 +469,36 @@ def system_report():
         "top_alert": build_top_alert(top_concern),
         "top_actions": get_top_actions(top_concern)
     }
+
+
+# One AIMEN diagnosis, as sent by the frontend when the user clicks "Show how to fix this".
+class Concern(BaseModel):
+    name: str
+    value: float | int | None = None
+    status: str | None = None
+    message: str | None = None
+
+
+# RAG translation layer: AIMEN already decided WHAT is wrong; this turns that diagnosis
+# into a plain-English explanation + fix-it steps grounded in the official guides.
+@app.post("/explain")
+def explain(concern: Concern):
+    return explain_issue(concern.model_dump())
+
+
+# A free-form question the user types into the "Ask the Guides" chat.
+class Question(BaseModel):
+    question: str
+
+
+# Free-form Q&A: stream the answer token-by-token (the "typing" chat effect),
+# grounded only in the guides. Sources go in the X-Sources header since they're
+# known before the body streams.
+@app.post("/ask")
+def ask(payload: Question):
+    sources, gen = stream_answer(payload.question)
+    return StreamingResponse(
+        gen,
+        media_type="text/plain",
+        headers={"X-Sources": ",".join(sources)},
+    )

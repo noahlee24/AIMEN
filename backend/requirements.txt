@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+psutil
+python-dotenv
+
+# RAG translation layer
+sentence-transformers==3.4.1
+chromadb>=0.6.0
+groq==0.15.0

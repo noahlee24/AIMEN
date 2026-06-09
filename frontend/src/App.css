@@ -5,7 +5,7 @@
   border-radius: 999px;
   color: var(--text-h);
   background: var(--panel-bg);
-  border: 1x solid var(--border);
+  border: 10px solid var(--border);
   transition:
     border-color 0.3s,
     transform 0.2s,
@@ -57,8 +57,9 @@
   }
 }
 
-#next-steps {
+#AIMEN-output {
   display: flex;
+  flex-direction: row;
   border-top: 1px solid var(--border);
   text-align: left;
   width: 100%;
@@ -89,11 +90,6 @@
     border-bottom: 1px solid var(--border);
   }
 }
-
-.card-header {
-  margin-bottom: 16px;
-}
-
 .score {
   font-size: 72px;
   line-height: 1;
@@ -106,7 +102,14 @@
   }
 }
 
+.card-header {
+  margin-bottom: 16px; 
+}
+
+
+
 .report-list {
+  align-items: start;
   list-style: none;
   padding: 0;
   margin: 0;
@@ -115,7 +118,24 @@
   gap: 12px;
 
   li {
-    padding: 12px 14px;
+    padding: 1px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-bg);
+    color: var(--text-h);
+    box-shadow: var(--panel-shadow);
+  }
+}
+.report-list-column {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  li {
+    padding: 1px 14px;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--panel-bg);
@@ -168,6 +188,156 @@
   gap: 6px;
   color: var(--text);
   font-size: 15px;
+}
+
+/* --- Ask the Guides chat --- */
+#ask-guides {
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+
+.ask-panel {
+  padding: 32px;
+  text-align: left;
+
+  @media (max-width: 1024px) {
+    padding: 24px 20px;
+  }
+}
+
+.ask-hint {
+  color: var(--text);
+  margin-bottom: 14px;
+}
+
+.suggested-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+/* Small pill button variant for chips / chat actions (overrides the big .counter). */
+.counter.chip {
+  font-size: 14px;
+  padding: 8px 14px;
+  border-width: 1px;
+  margin-bottom: 0;
+}
+
+.counter.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+/* A row = avatar + bubble. Assistant rows sit left, user rows mirror to the right. */
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 85%;
+}
+
+.chat-row.user {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+}
+
+.chat-avatar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+}
+
+.chat-bubble {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  box-shadow: var(--panel-shadow);
+}
+
+.chat-bubble.assistant {
+  border-top-left-radius: 4px;
+}
+
+.chat-bubble.user {
+  border-top-right-radius: 4px;
+  background: var(--text-h);
+  color: var(--panel-bg);
+}
+
+.chat-bubble.error {
+  color: var(--status-critical);
+}
+
+.chat-sources {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Markdown inside an assistant bubble: tighten default margins. */
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 8px; }
+.md ol, .md ul { margin: 6px 0; padding-left: 20px; }
+.md li { margin: 3px 0; }
+.md code {
+  background: rgba(127, 127, 127, 0.18);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 0.9em;
+}
+
+/* Streaming "typing" dots before the first token arrives. */
+.typing {
+  letter-spacing: 2px;
+  animation: typing-pulse 1.2s ease-in-out infinite;
+  color: var(--text);
+}
+
+@keyframes typing-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.ask-form {
+  display: flex;
+  gap: 8px;
+}
+
+.ask-input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-size: 15px;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-h);
+    outline-offset: 2px;
+  }
 }
 
 .ticks {
